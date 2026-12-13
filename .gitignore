@@ -1,0 +1,25 @@
+# 只发布部署器相关，App 源码与产物不进这个库
+/app/
+/scripts/
+/server/
+/build/
+/dist/
+/docs/
+/gradle/
+/gradlew
+/gradlew.bat
+/build.gradle
+/settings.gradle
+/gradle.properties
+/.gradle/
+/local.properties
+*.iml
+.idea/
+
+# 凭据
+.env
+*.jks
+*.keystore
+
+# 系统
+.DS_Store

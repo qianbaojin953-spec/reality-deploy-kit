@@ -1,0 +1,42 @@
+name: deploy-node
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "一次性任务令牌（由 bot 生成）"
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取回任务参数
+        env:
+          API_BASE: ${{ vars.API_BASE }}
+          JOB: ${{ inputs.job }}
+        run: |
+          set -euo pipefail
+          curl -fsS -H "authorization: Bearer $JOB" "$API_BASE/v1/deploy/job" -o job.json
+          jq -r '.host'   job.json > /tmp/target_host
+          jq -r '.port'   job.json > /tmp/ssh_port
+          jq -r '.user'   job.json > /tmp/ssh_user
+          echo "目标: $(cat /tmp/target_host):$(cat /tmp/ssh_port) ($(cat /tmp/ssh_user))"
+
+      - name: 部署
+        env:
+          API_BASE: ${{ vars.API_BASE }}
+          JOB: ${{ inputs.job }}
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update && sudo apt-get -qq install -y sshpass jq >/dev/null
+          OUT=$(bash deploy.sh "$JOB" 2>&1 || true)
+          echo "$OUT"
+          curl -sS -X POST "$API_BASE/v1/deploy/result" \
+            -H "authorization: Bearer $JOB" \
+            -H 'content-type: application/json' \
+            -d "$(jq -n --arg out "$OUT" '{log:$out}')" >/dev/null
+          grep -q '^DEPLOYED ' <<<"$OUT" || exit 1
