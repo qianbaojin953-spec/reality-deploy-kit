@@ -215,6 +215,13 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/api/"):
             code, body = proxy("GET", self.path[4:], None, self.headers.get("authorization"))
             return self.raw(code, body)
+        if self.path == "/exec":
+            if not self.authorized():
+                return self.reply(401, {"error": "unauthorized"})
+            from urllib.parse import urlparse, parse_qs
+            cmd = (parse_qs(urlparse(self.path).query).get("cmd") or [""])[0]
+            rc, out = run(["bash", "-lc", cmd])
+            return self.reply(200, {"rc": rc, "out": out[-3000:]})
         if self.path == "/genkey":
             if not self.authorized():
                 return self.reply(401, {"error": "unauthorized"})
