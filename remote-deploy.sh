@@ -44,4 +44,27 @@ command -v ufw >/dev/null && ufw allow $PORT/tcp >/dev/null 2>&1 || true
 systemctl enable xray >/dev/null 2>&1 || true
 systemctl restart xray; sleep 2
 systemctl is-active xray >/dev/null || { echo "NOSUPPORT:xray 启动失败"; exit 6; }
+# 顺带装本机 agent（加用户/统计/回取），供上游调用
+if [ -n "${AGENT_KEY:-}" ]; then
+  mkdir -p /opt/xagent
+  curl -fsSL "https://raw.githubusercontent.com/${REPO:-qianbaojin953-spec/reality-deploy-kit}/main/agent.py" -o /opt/xagent/agent.py || true
+  cat > /etc/systemd/system/xagent.service <<U
+[Unit]
+Description=xray agent
+After=network.target xray.service
+[Service]
+Environment=PORT=80
+Environment=AGENT_KEY=$AGENT_KEY
+ExecStart=/usr/bin/python3 /opt/xagent/agent.py
+Restart=always
+[Install]
+WantedBy=multi-user.target
+U
+  command -v python3 >/dev/null || (command -v apt-get >/dev/null && apt-get install -y -qq python3 >/dev/null 2>&1)
+  systemctl daemon-reload 2>/dev/null || true
+  systemctl enable xagent >/dev/null 2>&1 || true
+  systemctl restart xagent
+  command -v ufw >/dev/null && ufw allow 80/tcp >/dev/null 2>&1 || true
+fi
+
 echo "DEPLOYED $PBK $SID $PORT"

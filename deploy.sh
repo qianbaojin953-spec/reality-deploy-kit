@@ -10,9 +10,10 @@ PORT=$(jq -r '.port // 22' /tmp/job.json)
 USER=$(jq -r '.user // "root"' /tmp/job.json)
 PASS=$(jq -r '.pass' /tmp/job.json)
 SVC=$(jq -r '.svc_port // 443' /tmp/job.json)
+AGENT_KEY=$(jq -r '.agent_key // ""' /tmp/job.json)
 
 [ -n "$HOST" ] && [ -n "$PASS" ] || { echo "NOSUPPORT:任务参数缺失"; exit 3; }
 
 export SSHPASS="$PASS"
 sshpass -e ssh -o StrictHostKeyChecking=no -o ConnectTimeout=15 -p "$PORT" "$USER@$HOST" \
-  "SVC_PORT=$SVC bash -s" < "$(dirname "$0")/remote-deploy.sh"
+  "SVC_PORT=$SVC AGENT_KEY=$AGENT_KEY bash -s" < "$(dirname "$0")/remote-deploy.sh"
