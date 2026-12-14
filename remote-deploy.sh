@@ -59,6 +59,7 @@ After=network.target xray.service
 [Service]
 Environment=PORT=8080
 Environment=AGENT_KEY=$AGENT_KEY
+Environment=FLOW=xtls-rprx-vision
 ExecStart=/usr/bin/python3 /opt/xagent/agent.py
 Restart=always
 [Install]
