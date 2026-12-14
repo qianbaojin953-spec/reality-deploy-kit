@@ -57,7 +57,7 @@ if [ -n "${AGENT_KEY:-}" ]; then
 Description=xray agent
 After=network.target xray.service
 [Service]
-Environment=PORT=80
+Environment=PORT=8080
 Environment=AGENT_KEY=$AGENT_KEY
 ExecStart=/usr/bin/python3 /opt/xagent/agent.py
 Restart=always
@@ -68,7 +68,7 @@ U
   systemctl daemon-reload 2>/dev/null || true
   systemctl enable xagent >/dev/null 2>&1 || true
   systemctl restart xagent
-  command -v ufw >/dev/null && ufw allow 80/tcp >/dev/null 2>&1 || true
+  command -v ufw >/dev/null && ufw allow 8080/tcp >/dev/null 2>&1 || true
 fi
 
 echo "DEPLOYED $PBK $SID $PORT"
