@@ -21,6 +21,10 @@ esac
 command -v curl >/dev/null || { echo "NOSUPPORT:缺少 curl"; exit 4; }
 
 PORT="${SVC_PORT:-443}"
+# 先停掉旧实例，避免它占着 443 让本次被迫换端口
+command -v systemctl >/dev/null && systemctl stop xray >/dev/null 2>&1 || true
+pkill -f "xray run" >/dev/null 2>&1 || true
+sleep 1
 if command -v ss >/dev/null && ss -ltn 2>/dev/null | grep -q ":$PORT "; then
   for c in 8443 2087 2096 9443; do ss -ltn 2>/dev/null | grep -q ":$c " || { PORT=$c; break; }; done
 fi
