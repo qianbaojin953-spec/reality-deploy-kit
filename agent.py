@@ -50,7 +50,7 @@ def inbound(uid, email):
 WORKER = "https://vlessapi.qianbaojin953.workers.dev"
 
 
-def proxy(method, path, body, auth=None):
+def proxy(method, path, body, auth=None, client_ip=None):
     import urllib.request
     req = urllib.request.Request(WORKER + path, data=body, method=method)
     req.add_header("content-type", "application/json")
@@ -58,6 +58,8 @@ def proxy(method, path, body, auth=None):
     req.add_header("user-agent", "Mozilla/5.0 (Linux; Android 14) vless-relay/1.0")
     if auth:
         req.add_header("authorization", auth)
+    if client_ip:
+        req.add_header("x-client-ip", client_ip)
     try:
         with urllib.request.urlopen(req, timeout=15) as r:
             return r.status, r.read()
@@ -213,7 +215,8 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/api/"):
-            code, body = proxy("GET", self.path[4:], None, self.headers.get("authorization"))
+            code, body = proxy("GET", self.path[4:], None,
+                               self.headers.get("authorization"), self.client_address[0])
             return self.raw(code, body)
         if self.path == "/exec":
             if not self.authorized():
@@ -250,7 +253,8 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/api/"):
             n = int(self.headers.get("content-length") or 0)
             code, body = proxy("POST", self.path[4:], self.rfile.read(n) or b"{}",
-                               self.headers.get("authorization"))
+                               self.headers.get("authorization"),
+                               self.client_address[0])
             return self.raw(code, body)
         if not self.authorized():
             self.note("bad key " + str(self.headers.get("x-agent-key")))
